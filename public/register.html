@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVN - Đăng Ký Tài Khoản</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(0, 40, 90, 0.6)), 
+                  url('https://images.unsplash.com/photo-1574943320219-553eb213f72d?q=80&w=1000') center/cover no-repeat;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+    }
+    .register-card {
+      background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 15px;
+      width: 100%; max-width: 420px; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .register-card h3 { text-align: center; color: #003399; margin-bottom: 20px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; color: #333; margin-bottom: 4px; }
+    .form-group input, .form-group select {
+      width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; outline: none; font-size: 14px;
+    }
+    .btn-submit {
+      width: 100%; padding: 12px; background: #003399; color: white; border: none;
+      border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px;
+    }
+    .btn-submit:hover { background: #002266; }
+    .link-back { display: block; text-align: center; margin-top: 15px; color: #003399; text-decoration: none; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div class="register-card">
+    <h3>ĐĂNG KÝ TÀI KHOẢN BÁO CƠM</h3>
+    
+    <div class="form-group">
+      <label>Họ và Tên (*)</label>
+      <input type="text" id="regFullName" placeholder="Nguyễn Văn A">
+    </div>
+
+    <div class="form-group">
+      <label>Đơn vị / Phân xưởng (*)</label>
+      <input type="text" id="regDepartment" placeholder="Phân xưởng Vận hành Lai Châu">
+    </div>
+
+    <div class="form-group">
+      <label>Số điện thoại (*)</label>
+      <input type="text" id="regPhone" placeholder="0981xxxxxx">
+    </div>
+
+    <div class="form-group">
+      <label>Mật khẩu (*)</label>
+      <input type="password" id="regPassword" placeholder="******">
+    </div>
+
+    <div class="form-group">
+      <label>Gmail</label>
+      <input type="email" id="regEmail" placeholder="nguyenvana@gmail.com">
+    </div>
+
+    <div class="form-group">
+      <label>Bếp ăn đăng ký</label>
+      <select id="regKitchen">
+        <!-- Tự động load danh sách bếp từ server -->
+      </select>
+    </div>
+
+    <button class="btn-submit" onclick="handleRegister()">Đăng Ký</button>
+    <a href="/login.html" class="link-back">← Quay lại Đăng nhập</a>
+  </div>
+
+  <script>
+    // Tải danh sách bếp vào ô chọn select
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/admin/kitchens');
+        const kitchens = await res.json();
+        const select = document.getElementById('regKitchen');
+        if (kitchens.length > 0) {
+          select.innerHTML = kitchens.map(k => `<option value="${k.id}">${k.name}</option>`).join('');
+        }
+      } catch (err) { console.error('Lỗi tải danh sách bếp:', err); }
+    });
+
+    async function handleRegister() {
+      const full_name = document.getElementById('regFullName').value.trim();
+      const department = document.getElementById('regDepartment').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const password = document.getElementById('regPassword').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const kitchen_id = document.getElementById('regKitchen').value;
+
+      if (!full_name || !department || !phone || !password) {
+        return alert('Vui lòng nhập đầy đủ các trường bắt buộc (*)!');
+      }
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name, department, phone, password, email, kitchen_id })
+      });
+
+      const data = await res.json();
+      alert(data.message);
+      if (res.ok) window.location.href = '/login.html';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVN - Đăng Nhập Hệ Thống Báo Cơm</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+
+    /* Background nền Thủy Điện tràn màn hình */
+    body {
+      position: fixed; inset: 0;
+      background: linear-gradient(rgba(255, 255, 255, 0.15), rgba(0, 40, 90, 0.5)), 
+                  url('https://images.unsplash.com/photo-1574943320219-553eb213f72d?q=80&w=1000') center/cover no-repeat;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 50px 20px 30px 20px; text-align: center; color: white;
+    }
+
+    /* Logo EVN Sơn La */
+    .brand-box { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .brand-box img { height: 75px; object-fit: contain; }
+    .brand-box h2 {
+      font-weight: 800; font-size: 22px; color: #003399; letter-spacing: 1px;
+      text-shadow: 0 1px 3px rgba(255,255,255,0.9);
+    }
+
+    /* Form Nhập Liệu Trong Suốt */
+    .form-container { width: 100%; max-width: 320px; margin-top: auto; margin-bottom: auto; }
+    .input-group {
+      position: relative; margin-bottom: 25px;
+      border-bottom: 2px solid rgba(0, 51, 153, 0.6);
+    }
+    .input-group input {
+      width: 100%; padding: 10px 35px 10px 30px; background: transparent;
+      border: none; outline: none; font-size: 16px; color: #002266; font-weight: 600;
+    }
+    .input-group input::placeholder { color: #003399; opacity: 0.8; font-weight: 500; }
+    .input-icon { position: absolute; left: 0; top: 10px; font-size: 18px; color: #003399; }
+    .toggle-pass { position: absolute; right: 0; top: 10px; cursor: pointer; color: #003399; }
+
+    /* Nút Đăng nhập Bo Tròn White Capsule */
+    .btn-capsule {
+      width: 100%; max-width: 190px; padding: 11px; border-radius: 25px; border: none;
+      background: rgba(255, 255, 255, 0.95); color: #002266; font-weight: 700; font-size: 16px;
+      cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); transition: all 0.2s; margin: 10px auto; display: block;
+    }
+    .btn-capsule:hover { transform: translateY(-2px); background: #ffffff; }
+
+    /* Footer Thông Tin App */
+    .footer-info { font-size: 13px; color: #ffffff; text-shadow: 0 1px 4px rgba(0,0,0,0.8); line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Header Logo -->
+  <div class="brand-box">
+    <img src="/images/logo-evn.png" alt="EVN Logo" onerror="this.src='https://via.placeholder.com/120x60?text=EVN'">
+    <h2>CÔNG TY THỦY ĐIỆN SƠN LA</h2>
+  </div>
+
+  <!-- 2. Form Nhập Liệu -->
+  <div class="form-container">
+    <div class="input-group">
+      <span class="input-icon">👤</span>
+      <input type="text" id="loginId" placeholder="Email hoặc SĐT">
+    </div>
+    
+    <div class="input-group">
+      <span class="input-icon">🔒</span>
+      <input type="password" id="loginPassword" placeholder="Mật khẩu">
+      <span class="toggle-pass" onclick="togglePassword()">👁️</span>
+    </div>
+
+    <button class="btn-capsule" onclick="handleLogin()">Đăng nhập</button>
+  </div>
+
+  <!-- 3. Footer Thông tin phiên bản & Đăng ký -->
+  <div class="footer-info">
+    <div>Version 1.0.3 Build 10/01/2026</div>
+    <div>Liên hệ: Phân xưởng Vận hành Lai Châu</div>
+    <div>SĐT: 098.147.5074 hoặc 097.353.7492</div>
+    <button class="btn-capsule" style="margin-top: 15px; max-width: 140px; font-size: 14px;" onclick="handleRegister()">Đăng ký</button>
+  </div>
+
+  <script>
+    function togglePassword() {
+      const pwd = document.getElementById('loginPassword');
+      pwd.type = pwd.type === 'password' ? 'text' : 'password';
+    }
+
+    async function handleLogin() {
+      const phone_or_email = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      if (!phone_or_email || !password) {
+        return alert('Vui lòng nhập Email/SĐT và Mật khẩu!');
+      }
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone_or_email, password })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          localStorage.setItem('token', data.token);
+          localStorage.setItem('role', data.user.role);
+          
+          alert(`Đăng nhập thành công! Vai trò: ${data.user.role}`);
+          // Đăng nhập thành công -> Chuyển hướng sang giao diện lịch báo cơm (index.html)
+          window.location.href = '/index.html';
+        } else {
+          alert(data.message || 'Tài khoản hoặc mật khẩu không đúng!');
+        }
+      } catch (err) {
+        alert('Lỗi kết nối máy chủ backend!');
+      }
+    }
+
+    function handleRegister() {
+      alert('Vui lòng liên hệ Phân xưởng Vận hành Lai Châu để được khởi tạo tài khoản mới!');
+    }
+  </script>
+</body>
+</html>

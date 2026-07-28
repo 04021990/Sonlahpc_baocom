@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EVN - Quản Lý Báo Cơm Nội Bộ</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background-color: #f4f6f9; color: #333; padding-bottom: 40px; }
+
+    /* HEADER */
+    .top-header {
+      background: #003399; color: white; padding: 10px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15); flex-wrap: wrap; gap: 10px;
+    }
+    .brand-logo { font-weight: bold; font-size: 16px; }
+    .header-nav { display: flex; align-items: center; gap: 12px; }
+    
+    .role-switcher {
+      background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255, 255, 255, 0.4);
+      padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; outline: none;
+    }
+    .role-switcher option { color: #333; background: #fff; }
+
+    .user-profile-btn {
+      display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.15);
+      padding: 4px 12px 4px 4px; border-radius: 20px; cursor: pointer; border: 1px solid rgba(255,255,255,0.3);
+    }
+    .avatar-img {
+      width: 32px; height: 32px; border-radius: 50%; background: #ffffff; color: #003399;
+      display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px;
+    }
+    .user-display-name { font-size: 13px; font-weight: 600; }
+
+    .btn-header {
+      background: rgba(255, 255, 255, 0.2); color: white; border: 1px solid rgba(255,255,255,0.4);
+      padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .btn-logout { background: #d9534f; border: none; }
+
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 12px; }
+
+    /* ADMIN TABS */
+    .admin-tabs {
+      display: flex; gap: 8px; margin-bottom: 15px; border-bottom: 2px solid #003399; padding-bottom: 5px;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .tab-btn {
+      padding: 10px 16px; background: #e2e8f0; border: none; border-radius: 8px 8px 0 0;
+      font-weight: bold; color: #003399; cursor: pointer; font-size: 14px; flex-shrink: 0;
+    }
+    .tab-btn.active { background: #003399; color: white; }
+
+    .card {
+      background: white; border-radius: 10px; padding: 18px; margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-top: 4px solid #003399;
+    }
+    .card h3 { color: #003399; margin-bottom: 12px; font-size: 17px; }
+
+    /* STATS BOXES TODAY */
+    .today-summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 15px;
+    }
+    .today-stat-card {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 15px; text-align: center;
+    }
+    .today-stat-card.lunch { border-left: 5px solid #003399; }
+    .today-stat-card.dinner { border-left: 5px solid #d9534f; }
+    .today-stat-card.total { border-left: 5px solid #28a745; }
+    .today-stat-title { font-size: 12px; font-weight: bold; color: #64748b; }
+    .today-stat-num { font-size: 22px; font-weight: bold; margin-top: 4px; }
+
+    /* BẢNG DỮ LIỆU */
+    .table-wrapper { width: 100%; overflow-x: auto; }
+    .table-custom { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 800px; }
+    .table-custom th, .table-custom td { padding: 9px 10px; border: 1px solid #e2e8f0; text-align: left; font-size: 13px; }
+    .table-custom th { background: #f1f5f9; color: #003399; font-weight: 700; }
+
+    .form-control { padding: 8px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; width: 100%; }
+    .btn-primary { background: #003399; color: white; padding: 8px 16px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+    .btn-excel { background: #1D6F42; color: white; padding: 9px 18px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; }
+
+    .btn-action { padding: 4px 8px; border-radius: 4px; border: none; cursor: pointer; font-weight: bold; font-size: 11px; margin-right: 3px; }
+    .btn-approve { background: #28a745; color: white; }
+    .btn-edit { background: #ffc107; color: #000; }
+    .btn-pass { background: #17a2b8; color: white; }
+
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
+    .badge-pending { background: #fffbe6; color: #856404; border: 1px solid #ffe58f; }
+    .badge-active { background: #e6f4ea; color: #137333; border: 1px solid #ceead6; }
+    .badge-yes { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .badge-no { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    
+    .filter-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: #f8fafc; padding: 12px; border-radius: 8px; margin-bottom: 15px; }
+
+    /* LƯỚI LỊCH USER */
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
+    .day-header { text-align: center; font-weight: bold; background: #003399; color: white; padding: 6px 2px; border-radius: 4px; font-size: 12px; }
+    .day-box {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 4px; min-height: 80px;
+      display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    }
+    .day-box.empty { background: transparent; border: none; }
+    .day-box.locked { background: #f1f5f9; border-color: #e2e8f0; opacity: 0.75; }
+    .day-number { font-weight: bold; font-size: 13px; color: #003399; text-align: center; }
+    .meal-option { font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+
+    .status-tag { font-size: 9px; text-align: center; font-weight: bold; border-radius: 3px; padding: 1px 3px; margin-top: 2px; }
+    .tag-locked { background: #fee2e2; color: #991b1b; }
+    .tag-open { background: #dcfce7; color: #166534; }
+    .tag-today { background: #dbeafe; color: #1e40af; }
+
+    /* THỐNG KÊ SUẤT ĂN USER */
+    .user-stats-bar {
+      display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px; background: #eef2ff; padding: 12px 15px; border-radius: 8px; border: 1px solid #c7d2fe;
+    }
+    .stat-item { flex: 1; min-width: 130px; text-align: center; }
+    .stat-label { font-size: 12px; color: #475569; font-weight: bold; }
+    .stat-value { font-size: 18px; font-weight: bold; color: #003399; margin-top: 2px; }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 1000;
+    }
+    .modal-card {
+      background: white; border-radius: 12px; padding: 24px; width: 100%; max-width: 450px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 15px; }
+    .modal-header h4 { color: #003399; font-size: 18px; }
+    .close-modal { cursor: pointer; font-size: 20px; font-weight: bold; color: #888; }
+    .profile-info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; }
+    .profile-info-label { font-weight: bold; color: #475569; }
+    .profile-info-val { color: #0f172a; text-align: right; font-weight: 500; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="brand-logo">⚡ EVN THỦY ĐIỆN SƠN LA</div>
+    <div class="header-nav">
+      <select id="roleSelector" class="role-switcher" onchange="quickSwitchRole(this.value)">
+        <option value="ADMIN">🛡️ Chế độ: ADMIN</option>
+        <option value="USER">👤 Chế độ: USER</option>
+      </select>
+
+      <div class="user-profile-btn" onclick="openProfileModal()">
+        <div class="avatar-img" id="headerAvatar">U</div>
+        <span class="user-display-name" id="headerUserName">Đang tải...</span>
+      </div>
+      <button class="btn-header btn-logout" onclick="handleLogout()">🚪 Đăng xuất</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- ==================== ADMIN SECTION ==================== -->
+    <div id="adminSection" class="hidden">
+      <div class="admin-tabs">
+        <button class="tab-btn active" onclick="switchAdminTab('tabMealSummary', event)">📊 Thống Kê Suất Ăn</button>
+        <button class="tab-btn" onclick="switchAdminTab('tabUsers', event)">👥 Quản Lý Nhân Viên</button>
+        <button class="tab-btn" onclick="switchAdminTab('tabSettings', event)">⚙️ Cài Đặt Giờ Chốt Cơm</button>
+      </div>
+
+      <!-- TAB 1: BẢNG THỐNG KÊ SUẤT ĂN -->
+      <div id="tabMealSummary" class="admin-tab-content">
+        
+        <!-- BLOCK 1: THỐNG KÊ SUẤT CƠM NGÀY HÔM NAY (CHO NHÀ BẾP/ADMIN) -->
+        <div class="card" style="border-top-color: #eab308;">
+          <h3>🍱 Danh Sách Suất Ăn Hôm Nay (<span id="lblTodayDate">--/--/----</span>)</h3>
+          
+          <div class="today-summary-grid">
+            <div class="today-stat-card lunch">
+              <div class="today-stat-title">🌞 Tổng Suất Trưa Hôm Nay</div>
+              <div class="today-stat-num" id="statTodayLunch" style="color: #003399;">0</div>
+            </div>
+            <div class="today-stat-card dinner">
+              <div class="today-stat-title">🌙 Tổng Suất Tối Hôm Nay</div>
+              <div class="today-stat-num" id="statTodayDinner" style="color: #d9534f;">0</div>
+            </div>
+            <div class="today-stat-card total">
+              <div class="today-stat-title">🍱 TỔNG SUẤT ĂN TRONG NGÀY</div>
+              <div class="today-stat-num" id="statTodayTotal" style="color: #28a745;">0</div>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Họ và Tên</th>
+                  <th>Phòng Ban / Đơn Vị</th>
+                  <th>Bếp Đăng Ký</th>
+                  <th style="text-align: center;">Bữa Trưa</th>
+                  <th style="text-align: center;">Bữa Tối</th>
+                </tr>
+              </thead>
+              <tbody id="todayMealsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BLOCK 2: THỐNG KÊ THÁNG & XUẤT EXCEL -->
+        <div class="card">
+          <h3>📊 Bảng Thống Kê Tổng Hợp Theo Tháng</h3>
+          
+          <div class="filter-bar">
+            <!-- CHỌN THÁNG XUẤT SỐ SUẤT CƠM -->
+            <div style="min-width: 180px;">
+              <label style="font-weight: bold; font-size: 13px;">Chọn Tháng/Năm:</label>
+              <input type="month" id="adminFilterMonth" class="form-control" onchange="loadAdminSummaryTable()">
+            </div>
+
+            <div style="min-width: 200px;">
+              <label style="font-weight: bold; font-size: 13px;">Bếp Ăn:</label>
+              <select id="adminFilterKitchen" class="form-control" onchange="loadAdminSummaryTable()">
+                <option value="ALL">-- Tất cả bếp ăn --</option>
+                <option value="Bếp Ăn Nhà Máy Sơn La" selected>Bếp Ăn Nhà Máy Sơn La</option>
+                <option value="Bếp Ăn Trụ Sở TP. Sơn La">Bếp Ăn Trụ Sở TP. Sơn La</option>
+              </select>
+            </div>
+
+            <div style="margin-left: auto;">
+              <button class="btn-excel" onclick="exportToExcelFrontend()">📥 Xuất File Excel Tháng</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table-custom" id="excelExportTable">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Họ và Tên</th>
+                  <th>SĐT</th>
+                  <th>Đơn Vị / Phòng Ban</th>
+                  <th>Bếp Đăng Ký</th>
+                  <th style="text-align: center; color: #003399;">Suất Trưa (Tháng)</th>
+                  <th style="text-align: center; color: #d9534f;">Suất Tối (Tháng)</th>
+                  <th style="text-align: center; font-weight: bold;">Tổng Suất</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: QUẢN LÝ USER -->
+      <div id="tabUsers" class="admin-tab-content hidden">
+        <div class="card">
+          <h3>👥 Quản Lý Tài Khoản Nhân Viên</h3>
+          <div class="table-wrapper">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Họ và Tên</th>
+                  <th>Gmail/Tài khoản</th>
+                  <th>Số Điện Thoại</th>
+                  <th>Đơn Vị / Phòng Ban</th>
+                  <th>Bếp Đăng Ký</th>
+                  <th>Mật Khẩu</th>
+                  <th>Trạng Thái</th>
+                  <th style="text-align: center; min-width: 130px;">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody id="userManagementTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CÀI ĐẶT GIỜ CHỐT CƠM CHUNG -->
+      <div id="tabSettings" class="admin-tab-content hidden">
+        <div class="card">
+          <h3>⏱️ Cài Đặt Giờ Chốt Báo / Cắt Cơm Cho Ngày Hôm Sau</h3>
+          <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">
+            Thiết lập thời gian chốt áp dụng <b>chung cho cả bữa trưa và bữa tối</b>. Sau thời gian này, nhân viên sẽ <b>không thể báo thêm hoặc hủy cơm</b> cho ngày tiếp theo.
+          </p>
+          <div style="max-width: 320px; background: #f8fafc; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <label style="font-size: 13px; font-weight: bold; color: #003399;">⏰ Giờ chốt cơm hàng ngày:</label>
+            <input type="time" id="generalCutoffTime" class="form-control" value="16:00" style="margin-top: 8px; font-size: 16px; font-weight: bold;">
+          </div>
+          <div style="margin-top: 20px;">
+            <button class="btn-primary" onclick="saveGlobalCutoffTime()">💾 Lưu Cài Đặt Giờ Chốt</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== USER SECTION ==================== -->
+    <div id="userSection" class="hidden">
+      <div class="card">
+        <h3>🏢 Lịch Báo Cơm Cá Nhân</h3>
+        
+        <div class="user-stats-bar">
+          <div class="stat-item">
+            <div class="stat-label">🌞 Bữa Trưa Đã Đăng Ký</div>
+            <div class="stat-value" id="userLunchCount">0</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">🌙 Bữa Tối Đã Đăng Ký</div>
+            <div class="stat-value" id="userDinnerCount" style="color: #d9534f;">0</div>
+          </div>
+          <div class="stat-item" style="border-left: 2px solid #c7d2fe;">
+            <div class="stat-label">🍱 TỔNG SUẤT ĂN THÁNG</div>
+            <div class="stat-value" id="userTotalCount" style="color: #28a745;">0</div>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div>
+            <label style="font-weight: bold; font-size: 13px;">Bếp ăn đăng ký:</label>
+            <select id="userKitchenSelect" class="form-control" style="width: auto; display: inline-block;" onchange="updateUserKitchen(this.value)">
+              <option value="Bếp Ăn Nhà Máy Sơn La">Bếp Ăn Nhà Máy Sơn La</option>
+              <option value="Bếp Ăn Trụ Sở TP. Sơn La">Bếp Ăn Trụ Sở TP. Sơn La</option>
+            </select>
+          </div>
+          <div style="margin-left: auto; font-size: 12px; color: #d9534f; font-weight: bold;">
+            ⏰ Giờ chốt cơm ngày hôm sau: <span id="lblCutoffTime">16:00</span>
+          </div>
+        </div>
+
+        <p style="font-size: 12px; color: #475569; margin-bottom: 10px;">
+          * Bỏ tích để cắt cơm. Các ngày có nhãn <span class="status-tag tag-locked" style="display:inline-block;">🔴 Khóa</span> là đã qua thời gian cài đặt chốt cơm, không thể thay đổi.
+        </p>
+
+        <div class="calendar-grid">
+          <div class="day-header">T.2</div><div class="day-header">T.3</div><div class="day-header">T.4</div>
+          <div class="day-header">T.5</div><div class="day-header">T.6</div><div class="day-header">T.7</div><div class="day-header">C.N</div>
+        </div>
+        <div class="calendar-grid" id="userCalendarDays"></div>
+
+        <div style="margin-top: 15px; text-align: right;">
+          <button class="btn-primary" style="background: #28a745; font-size: 15px; padding: 10px 20px;" onclick="saveUserMealSelection()">
+            🚀 Lưu / Cập Nhật Lịch Báo Cơm
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL PROFILE -->
+  <div id="profileModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>👤 Thông Tin Tài Khoản</h4>
+        <span class="close-modal" onclick="closeProfileModal()">&times;</span>
+      </div>
+      <div id="profileModalBody"></div>
+      <div style="margin-top: 20px; text-align: right;">
+        <button class="btn-primary" onclick="closeProfileModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // DỮ LIỆU BAN ĐẦU (Đã bổ sung dữ liệu giả lập ăn cơm ngày hôm nay)
+    const defaultAdmin = { id: 1, name: "Nguyễn Văn An", gmail: "annv@evn.com.vn", phone: "0987654321", passRaw: "123456", role: "ADMIN", dept: "Phòng Kỹ Thuật", kitchen: "Bếp Ăn Nhà Máy Sơn La", status: "APPROVED", lunch: 22, dinner: 15, todayLunch: true, todayDinner: true };
+    const defaultUser = { id: 2, name: "Trần Thị Bình", gmail: "binhtt@evn.com.vn", phone: "0912345678", passRaw: "654321", role: "USER", dept: "Phòng TCCB", kitchen: "Bếp Ăn Nhà Máy Sơn La", status: "APPROVED", lunch: 20, dinner: 20, todayLunch: true, todayDinner: false };
+
+    let globalUsers = [
+      defaultAdmin,
+      defaultUser,
+      { id: 3, name: "Lê Hoàng Cường", gmail: "cuonglh@evn.com.vn", phone: "0909998887", passRaw: "111222", role: "USER", dept: "PX Vận Hành", kitchen: "Bếp Ăn Trụ Sở TP. Sơn La", status: "APPROVED", lunch: 18, dinner: 18, todayLunch: true, todayDinner: true },
+      { id: 4, name: "Phạm Thị Dung", gmail: "dungpt@evn.com.vn", phone: "0933445566", passRaw: "333444", role: "USER", dept: "Phòng KTGS", kitchen: "Bếp Ăn Nhà Máy Sơn La", status: "APPROVED", lunch: 21, dinner: 0, todayLunch: true, todayDinner: false }
+    ];
+
+    let currentUser = null;
+    let globalCutoffTime = localStorage.getItem('cutoffTime') || "16:00";
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserSession();
+      setCurrentMonthFilter();
+      renderUIBasedOnRole();
+    });
+
+    function initUserSession() {
+      const savedUserStr = localStorage.getItem('user');
+      if (savedUserStr) {
+        try { currentUser = JSON.parse(savedUserStr); } catch (e) { currentUser = defaultAdmin; }
+      } else {
+        currentUser = defaultAdmin;
+        localStorage.setItem('user', JSON.stringify(currentUser));
+      }
+      document.getElementById('generalCutoffTime').value = globalCutoffTime;
+      document.getElementById('lblCutoffTime').innerText = globalCutoffTime;
+      
+      // Ngày hôm nay
+      const today = new Date();
+      const formattedDate = `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()}`;
+      document.getElementById('lblTodayDate').innerText = formattedDate;
+    }
+
+    function setCurrentMonthFilter() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      document.getElementById('adminFilterMonth').value = `${yyyy}-${mm}`;
+    }
+
+    function renderUIBasedOnRole() {
+      document.getElementById('headerUserName').innerText = currentUser.name;
+      document.getElementById('headerAvatar').innerText = currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U';
+      document.getElementById('roleSelector').value = currentUser.role;
+
+      if (currentUser.role === 'ADMIN') {
+        document.getElementById('adminSection').classList.remove('hidden');
+        document.getElementById('userSection').classList.add('hidden');
+        loadTodayMealSummary();
+        loadAdminSummaryTable();
+        loadUserManagementTable();
+      } else {
+        document.getElementById('userSection').classList.remove('hidden');
+        document.getElementById('adminSection').classList.add('hidden');
+        document.getElementById('userKitchenSelect').value = currentUser.kitchen || "Bếp Ăn Nhà Máy Sơn La";
+        renderUserCalendar();
+        calculateUserStats();
+      }
+    }
+
+    function quickSwitchRole(selectedRole) {
+      currentUser = (selectedRole === 'ADMIN') ? defaultAdmin : defaultUser;
+      localStorage.setItem('user', JSON.stringify(currentUser));
+      renderUIBasedOnRole();
+    }
+
+    function saveGlobalCutoffTime() {
+      const timeVal = document.getElementById('generalCutoffTime').value;
+      if (timeVal) {
+        globalCutoffTime = timeVal;
+        localStorage.setItem('cutoffTime', globalCutoffTime);
+        document.getElementById('lblCutoffTime').innerText = globalCutoffTime;
+        alert(`✅ Đã cập nhật giờ chốt cơm ngày hôm sau là: ${globalCutoffTime}`);
+      }
+    }
+
+    // 1. HIỂN THỊ CÁC SUẤT CƠM TRONG NGÀY HÔM NAY (CHO BẾP/ADMIN PREPARE)
+    function loadTodayMealSummary() {
+      const selectedKitchen = document.getElementById('adminFilterKitchen').value;
+      let approvedUsers = globalUsers.filter(u => u.status === 'APPROVED');
+
+      if (selectedKitchen !== "ALL") {
+        approvedUsers = approvedUsers.filter(d => d.kitchen === selectedKitchen);
+      }
+
+      let countLunch = 0;
+      let countDinner = 0;
+
+      const tbody = document.getElementById('todayMealsTableBody');
+      tbody.innerHTML = approvedUsers.map((item, index) => {
+        if (item.todayLunch) countLunch++;
+        if (item.todayDinner) countDinner++;
+
+        return `
+          <tr>
+            <td>${index + 1}</td>
+            <td><b>${item.name}</b></td>
+            <td>${item.dept}</td>
+            <td>${item.kitchen}</td>
+            <td style="text-align: center;">${item.todayLunch ? '<span class="badge badge-yes">✅ Ăn trưa</span>' : '<span class="badge badge-no">❌ Cắt</span>'}</td>
+            <td style="text-align: center;">${item.todayDinner ? '<span class="badge badge-yes">✅ Ăn tối</span>' : '<span class="badge badge-no">❌ Cắt</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('statTodayLunch').innerText = countLunch;
+      document.getElementById('statTodayDinner').innerText = countDinner;
+      document.getElementById('statTodayTotal').innerText = countLunch + countDinner;
+    }
+
+    // 2. TỔNG HỢP THEO THÁNG ADMIN
+    function loadAdminSummaryTable() {
+      // Cập nhật cả danh sách ngày hôm nay theo bộ lọc Bếp
+      loadTodayMealSummary();
+
+      const tbody = document.getElementById('summaryTableBody');
+      const selectedKitchen = document.getElementById('adminFilterKitchen').value;
+      const selectedMonth = document.getElementById('adminFilterMonth').value;
+
+      let approvedUsers = globalUsers.filter(u => u.status === 'APPROVED');
+      if (selectedKitchen !== "ALL") {
+        approvedUsers = approvedUsers.filter(d => d.kitchen === selectedKitchen);
+      }
+
+      if (approvedUsers.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">Chưa có dữ liệu cho tháng ${selectedMonth}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = approvedUsers.map((item, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td><b>${item.name}</b></td>
+          <td>${item.phone}</td>
+          <td>${item.dept}</td>
+          <td>${item.kitchen}</td>
+          <td style="text-align: center; color: #003399; font-weight:bold;">${item.lunch}</td>
+          <td style="text-align: center; color: #d9534f; font-weight:bold;">${item.dinner}</td>
+          <td style="text-align: center; font-weight: bold; background: #f8fafc;">${item.lunch + item.dinner}</td>
+        </tr>
+      `).join('');
+    }
+
+    // KIỂM TRA KHÓA NGÀY TRONG LỊCH USER
+    function isDayLocked(dayNumber) {
+      const now = new Date();
+      const currentDay = now.getDate();
+      const currentHour = now.getHours();
+      const currentMinute = now.getMinutes();
+
+      if (dayNumber < currentDay) return { locked: true };
+      if (dayNumber === currentDay) return { locked: true };
+
+      if (dayNumber === currentDay + 1) {
+        const [cutoffHour, cutoffMin] = globalCutoffTime.split(':').map(Number);
+        const isPastCutoff = (currentHour > cutoffHour) || (currentHour === cutoffHour && currentMinute >= cutoffMin);
+        return { locked: isPastCutoff };
+      }
+
+      return { locked: false };
+    }
+
+    // LỊCH USER
+    function renderUserCalendar() {
+      const container = document.getElementById('userCalendarDays');
+      container.innerHTML = '';
+      
+      for (let i = 0; i < 2; i++) container.innerHTML += `<div class="day-box empty"></div>`;
+
+      const now = new Date();
+      const today = now.getDate();
+
+      for (let day = 1; day <= 31; day++) {
+        const lockInfo = isDayLocked(day);
+        const isDisabled = lockInfo.locked ? 'disabled' : '';
+        const lockClass = lockInfo.locked ? 'locked' : '';
+        
+        let tagHtml = '';
+        if (day === today) {
+          tagHtml = `<span class="status-tag tag-today">Hôm nay</span>`;
+        } else if (lockInfo.locked) {
+          tagHtml = `<span class="status-tag tag-locked">🔴 Khóa</span>`;
+        } else {
+          tagHtml = `<span class="status-tag tag-open">🟢 Mở</span>`;
+        }
+
+        container.innerHTML += `
+          <div class="day-box ${lockClass}">
+            <div class="day-number">${day}</div>
+            <div style="text-align: center;">${tagHtml}</div>
+            <div style="margin-top: 4px;">
+              <label class="meal-option">
+                <input type="checkbox" class="check-lunch" checked ${isDisabled} onchange="calculateUserStats()"> Trưa
+              </label>
+              <label class="meal-option">
+                <input type="checkbox" class="check-dinner" checked ${isDisabled} onchange="calculateUserStats()"> Tối
+              </label>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function calculateUserStats() {
+      const lunchChecks = document.querySelectorAll('.check-lunch:checked').length;
+      const dinnerChecks = document.querySelectorAll('.check-dinner:checked').length;
+
+      document.getElementById('userLunchCount').innerText = lunchChecks;
+      document.getElementById('userDinnerCount').innerText = dinnerChecks;
+      document.getElementById('userTotalCount').innerText = lunchChecks + dinnerChecks;
+    }
+
+    function saveUserMealSelection() {
+      const total = document.getElementById('userTotalCount').innerText;
+      alert(`✅ Đã lưu thành công lịch báo cơm!\nTổng số suất ăn cập nhật tháng này: ${total} suất.`);
+    }
+
+    function updateUserKitchen(val) {
+      currentUser.kitchen = val;
+      localStorage.setItem('user', JSON.stringify(currentUser));
+    }
+
+    function loadUserManagementTable() {
+      const tbody = document.getElementById('userManagementTableBody');
+      tbody.innerHTML = globalUsers.map((user, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td><b>${user.name}</b></td>
+          <td>${user.gmail}</td>
+          <td>${user.phone}</td>
+          <td>${user.dept}</td>
+          <td>${user.kitchen}</td>
+          <td><code style="background:#eee; padding:2px 4px; border-radius:3px; font-size:11px;">${user.passRaw}</code></td>
+          <td>${user.status === 'PENDING' ? '<span class="badge badge-pending">Chờ duyệt</span>' : '<span class="badge badge-active">Hoạt động</span>'}</td>
+          <td style="text-align: center;">
+            ${user.status === 'PENDING' ? `<button class="btn-action btn-approve" onclick="approveUserStatus(${user.id})">Duyệt</button>` : ''}
+            <button class="btn-action btn-edit" onclick="editUserInfo(${user.id})">Sửa</button>
+            <button class="btn-action btn-pass" title="Đổi Mật Khẩu" onclick="resetUserPassword(${user.id})">🔑 MK</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function resetUserPassword(userId) {
+      const user = globalUsers.find(u => u.id === userId);
+      const newPass = prompt(`Cấp/Sửa mật khẩu mới cho [${user.name}]:`, user.passRaw);
+      if (newPass) {
+        user.passRaw = newPass;
+        alert(`✅ Đã cập nhật mật khẩu mới cho ${user.name}`);
+        loadUserManagementTable();
+      }
+    }
+
+    function editUserInfo(userId) {
+      const user = globalUsers.find(u => u.id === userId);
+      const newName = prompt("Sửa tên nhân viên:", user.name);
+      if(newName) user.name = newName;
+      loadUserManagementTable();
+      loadAdminSummaryTable();
+    }
+
+    function approveUserStatus(userId) {
+      const user = globalUsers.find(u => u.id === userId);
+      user.status = 'APPROVED';
+      loadUserManagementTable();
+      loadAdminSummaryTable();
+    }
+
+    function switchAdminTab(tabId, evt) {
+      document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(tabId).classList.remove('hidden');
+      if (evt) evt.target.classList.add('active');
+    }
+
+    function exportToExcelFrontend() {
+      const monthVal = document.getElementById('adminFilterMonth').value;
+      const table = document.getElementById('excelExportTable');
+      const wb = XLSX.utils.table_to_book(table, { sheet: "BaoCaoThang" });
+      XLSX.writeFile(wb, `BaoCaoSuatAn_EVN_${monthVal}.xlsx`);
+    }
+
+    function openProfileModal() {
+      const modalBody = document.getElementById('profileModalBody');
+      modalBody.innerHTML = `
+        <div class="profile-info-row"><span class="profile-info-label">Họ và Tên:</span><span class="profile-info-val"><b>${currentUser.name}</b></span></div>
+        <div class="profile-info-row"><span class="profile-info-label">Tài Khoản / Gmail:</span><span class="profile-info-val">${currentUser.gmail}</span></div>
+        <div class="profile-info-row"><span class="profile-info-label">Mật Khẩu Hiển Thị:</span><span class="profile-info-val" style="color:#d9534f; font-weight:bold;">${currentUser.passRaw}</span></div>
+        <div class="profile-info-row"><span class="profile-info-label">Số Điện Thoại:</span><span class="profile-info-val">${currentUser.phone}</span></div>
+        <div class="profile-info-row"><span class="profile-info-label">Đơn Vị / Phòng Ban:</span><span class="profile-info-val">${currentUser.dept}</span></div>
+        <div class="profile-info-row"><span class="profile-info-label">Bếp Ăn Đăng Ký:</span><span class="profile-info-val">${currentUser.kitchen}</span></div>
+        <div class="profile-info-row"><span class="profile-info-label">Quyền Hạn:</span><span class="profile-info-val">${currentUser.role === 'ADMIN' ? 'Quản Trị Viên (Admin)' : 'Nhân Viên'}</span></div>
+      `;
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profileModal').classList.add('hidden');
+    }
+
+    function handleLogout() {
+      if (confirm('Đăng xuất khỏi hệ thống?')) {
+        localStorage.clear();
+        window.location.href = '/login.html';
+      }
+    }
+  </script>
+</body>
+</html>
